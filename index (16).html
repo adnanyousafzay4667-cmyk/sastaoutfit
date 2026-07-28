@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sastaoutfit — Women, Girls & Kids Shopping</title>
+<meta name="description" content="Sastaoutfit — affordable women's dresses, makeup, accessories and kids' fashion in Pakistan. Order easily with cash on delivery, card, Easypaisa or JazzCash." />
+<meta name="keywords" content="Sastaoutfit, women dresses Pakistan, makeup online Pakistan, kids clothes Pakistan, accessories online, sasta outfit" />
+<meta property="og:title" content="Sastaoutfit — Women, Girls & Kids Shopping" />
+<meta property="og:description" content="Affordable women's dresses, makeup, accessories and kids' fashion. Order on WhatsApp or online, cash on delivery available." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fb7185'/%3E%3Cstop offset='100%25' stop-color='%234c1d95'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='47' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='50' r='47' fill='none' stroke='%23d4af37' stroke-width='3'/%3E%3Ctext x='50' y='61' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-size='46' fill='%23fdf4f5'%3ES%3C/text%3E%3C/svg%3E" />
+<link id="manifest-link" rel="manifest" />
+<meta name="theme-color" content="#4c1d95" />
+<meta name="google-site-verification" content="3HmIzmVAwxPGZmfvlYQANWpLm2Yc_ZQ8W3Ki0nvwtfE" />
+<script>
+  // Build a PWA manifest at runtime so the site is installable as an app (helps when packaging for Play Store)
+  const manifest = {
+    name: "Sastaoutfit",
+    short_name: "Sastaoutfit",
+    start_url: ".",
+    display: "standalone",
+    background_color: "#fafaf9",
+    theme_color: "#4c1d95",
+    icons: [
+      { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fb7185'/%3E%3Cstop offset='100%25' stop-color='%234c1d95'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='47' fill='url(%23g)'/%3E%3Ctext x='50' y='61' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-size='46' fill='%23fdf4f5'%3ES%3C/text%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml" },
+    ],
+  };
+  const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+  document.getElementById("manifest-link").setAttribute("href", URL.createObjectURL(manifestBlob));
+</script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  body { font-family: 'Segoe UI', system-ui, sans-serif; }
+  .font-serif { font-family: Georgia, 'Times New Roman', serif; }
+</style>
+</head>
+<body class="bg-stone-50">
+<div id="root"></div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAFFGbb9rt2zjZ2FURHJfN4OmbnD4hsiwo",
+    authDomain: "hareem-shopping-centre.firebaseapp.com",
+    projectId: "hareem-shopping-centre",
+    storageBucket: "hareem-shopping-centre.firebasestorage.app",
+    messagingSenderId: "598166106752",
+    appId: "1:598166106752:web:8df9d3a7ec76782d3eec65",
+  };
+  firebase.initializeApp(firebaseConfig);
+  window.db = firebase.firestore();
+</script>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const ADMIN_PIN = "hareem123";
+
+const BASE_CATEGORIES = [
+  { id: "dresses", label: "Women's Dresses", emoji: "👗", ramp: "rose" },
+  { id: "makeup", label: "Makeup & Beauty", emoji: "💄", ramp: "purple" },
+  { id: "accessories", label: "Accessories", emoji: "💎", ramp: "amber" },
+  { id: "kids", label: "Kids & Girls", emoji: "🧸", ramp: "emerald" },
+];
+let CATEGORIES = BASE_CATEGORIES; // kept in sync with Firestore by App
+const DEFAULT_CATEGORY = { id: "other", label: "Other", emoji: "🛍️", ramp: "rose" };
+
+const RAMP = {
+  rose: { bg: "bg-rose-100", text: "text-rose-700", grad: "from-rose-100 to-rose-200" },
+  purple: { bg: "bg-purple-100", text: "text-purple-700", grad: "from-purple-100 to-purple-200" },
+  amber: { bg: "bg-amber-100", text: "text-amber-700", grad: "from-amber-100 to-amber-200" },
+  emerald: { bg: "bg-emerald-100", text: "text-emerald-700", grad: "from-emerald-100 to-emerald-200" },
+  sky: { bg: "bg-sky-100", text: "text-sky-700", grad: "from-sky-100 to-sky-200" },
+  pink: { bg: "bg-pink-100", text: "text-pink-700", grad: "from-pink-100 to-pink-200" },
+  teal: { bg: "bg-teal-100", text: "text-teal-700", grad: "from-teal-100 to-teal-200" },
+  orange: { bg: "bg-orange-100", text: "text-orange-700", grad: "from-orange-100 to-orange-200" },
+};
+
+function findCategory(catId) {
+  return CATEGORIES.find((c) => c.id === catId) || DEFAULT_CATEGORY;
+}
+
+function slugify(text) {
+  return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "cat-" + Date.now();
+}
+
+const BASE_PRODUCTS = [
+  { id: "d1", name: "Floral Wrap Dress", cat: "dresses", price: 4500, rating: 4.6, desc: "Soft rayon, flattering wrap tie" },
+  { id: "d2", name: "Emerald Silk Gown", cat: "dresses", price: 8900, rating: 4.8, desc: "Evening wear, flowing silhouette" },
+  { id: "d3", name: "Chikankari Kurta Dress", cat: "dresses", price: 5200, rating: 4.7, desc: "Hand embroidered, lawn cotton" },
+  { id: "d4", name: "Casual Denim Dress", cat: "dresses", price: 3600, rating: 4.4, desc: "Everyday wear, button front" },
+  { id: "m1", name: "Matte Lipstick Trio", cat: "makeup", price: 2100, rating: 4.5, desc: "3 everyday shades, long wear" },
+  { id: "m2", name: "Radiant Foundation", cat: "makeup", price: 3300, rating: 4.6, desc: "Buildable, natural finish" },
+  { id: "m3", name: "Eyeshadow Palette", cat: "makeup", price: 2800, rating: 4.7, desc: "12 shades, matte and shimmer" },
+  { id: "m4", name: "Glow Highlighter Duo", cat: "makeup", price: 1900, rating: 4.5, desc: "Champagne and rose gold" },
+  { id: "a1", name: "Pearl Drop Necklace", cat: "accessories", price: 2600, rating: 4.6, desc: "Freshwater pearl, gold plated" },
+  { id: "a2", name: "Gold Hoop Earrings", cat: "accessories", price: 1800, rating: 4.5, desc: "Lightweight, everyday hoops" },
+  { id: "a3", name: "Leather Tote Bag", cat: "accessories", price: 6400, rating: 4.7, desc: "Structured, genuine leather" },
+  { id: "a4", name: "Printed Silk Scarf", cat: "accessories", price: 1500, rating: 4.4, desc: "Hand-finished edges" },
+  { id: "k1", name: "Party Frock", cat: "kids", price: 3200, rating: 4.8, desc: "Ages 3-8, tulle skirt" },
+  { id: "k2", name: "Unicorn Backpack", cat: "kids", price: 2400, rating: 4.6, desc: "School size, water resistant" },
+  { id: "k3", name: "Hair Accessory Set", cat: "kids", price: 900, rating: 4.5, desc: "12 clips, bows and bands" },
+  { id: "k4", name: "Cotton Playsuit", cat: "kids", price: 1700, rating: 4.6, desc: "Breathable, ages 2-6" },
+];
+
+const rs = (n) => "Rs " + n.toLocaleString("en-PK");
+const STORAGE_KEY = "aaina_store_data_v1";
+const WHATSAPP_NUMBER = "923055774361";
+
+function whatsappLink(message) {
+  return "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(message);
+}
+
+function productShareUrl(product) {
+  return window.location.origin + window.location.pathname + "?product=" + product.id;
+}
+
+async function shareProduct(product, onCopied) {
+  const url = productShareUrl(product);
+  const shareData = {
+    title: product.name + " — Sastaoutfit",
+    text: product.name + " (" + rs(product.price) + ") on Sastaoutfit",
+    url,
+  };
+  if (navigator.share) {
+    try { await navigator.share(shareData); } catch (e) { /* user cancelled, ignore */ }
+  } else {
+    try {
+      await navigator.clipboard.writeText(url);
+      onCopied && onCopied();
+    } catch (e) {
+      prompt("Copy this link to share:", url);
+    }
+  }
+}
+
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+function saveAll(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+}
+
+// Resize + compress an uploaded image file into a small base64 JPEG string
+function resizeImageFile(file, maxWidth = 500, quality = 0.7) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function Logo({ size = 40 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="Sastaoutfit logo">
+      <defs>
+        <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fb7185" />
+          <stop offset="100%" stopColor="#4c1d95" />
+        </linearGradient>
+      </defs>
+      <circle cx="50" cy="50" r="47" fill="url(#logoGrad)" />
+      <circle cx="50" cy="50" r="47" fill="none" stroke="#d4af37" strokeWidth="2.5" />
+      <text x="50" y="61" textAnchor="middle" fontFamily="Georgia, serif" fontStyle="italic" fontSize="46" fill="#fdf4f5">S</text>
+      <path d="M28 78 Q50 88 72 78" fill="none" stroke="#d4af37" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="50" cy="84" r="2.3" fill="#d4af37" />
+    </svg>
+  );
+}
+
+function IconTile({ emoji, ramp, big, image }) {
+  const c = RAMP[ramp];
+  if (image) {
+    return <div className="w-full aspect-square rounded-2xl overflow-hidden bg-stone-100"><img src={image} className="w-full h-full object-cover" /></div>;
+  }
+  return (
+    <div className={"w-full aspect-square rounded-2xl flex items-center justify-center bg-gradient-to-br " + c.grad + (big ? " text-4xl" : " text-3xl")}>
+      <span>{emoji}</span>
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, placeholder, type = "text" }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-xs text-stone-500">{label}</span>
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="border border-stone-300 rounded-lg px-3 py-2 bg-white text-sm outline-none focus:border-rose-400"
+      />
+    </label>
+  );
+}
+
+function OrderTotals({ subtotal, shipping, total, discount, compact, className = "" }) {
+  return (
+    <div className={"flex flex-col gap-1.5 text-sm " + className}>
+      <div className="flex justify-between text-stone-600"><span>Subtotal</span><span>{rs(subtotal)}</span></div>
+      <div className="flex justify-between text-stone-600"><span>Shipping</span><span>{shipping === 0 ? "Free" : rs(shipping)}</span></div>
+      {discount > 0 && <div className="flex justify-between text-emerald-600"><span>Discount</span><span>-{rs(discount)}</span></div>}
+      {!compact && <div className="h-px bg-stone-200 my-1" />}
+      <div className="flex justify-between font-medium text-base"><span>Total</span><span>{rs(total)}</span></div>
+    </div>
+  );
+}
+
+function EditPanel({ product, isNew, onClose, onSaved, onDeleted }) {
+  const [name, setName] = useState(product.name || "");
+  const [desc, setDesc] = useState(product.desc || "");
+  const [cat, setCat] = useState(product.cat || "dresses");
+  const [price, setPrice] = useState(product.price || "");
+  const [originalPrice, setOriginalPrice] = useState(product.originalPrice || "");
+  const [images, setImages] = useState(product.images || (product.image ? [product.image] : []));
+  const [sizesText, setSizesText] = useState(product.sizes ? product.sizes.join(", ") : "");
+  const [saving, setSaving] = useState(false);
+
+  async function handleFile(e, slot) {
+    const f = e.target.files[0];
+    if (!f) return;
+    const dataUrl = await resizeImageFile(f, 500, 0.6);
+    setImages((imgs) => {
+      const next = [...imgs];
+      next[slot] = dataUrl;
+      return next;
+    });
+  }
+
+  function removeImage(slot) {
+    setImages((imgs) => imgs.filter((_, i) => i !== slot));
+  }
+
+  async function handleSave() {
+    if (!name.trim() || !price) {
+      alert("Please add at least a name and a price.");
+      return;
+    }
+    setSaving(true);
+    const cleanImages = images.filter(Boolean);
+    const sizes = sizesText.split(",").map((s) => s.trim()).filter(Boolean);
+    const data = {
+      name: name.trim(),
+      desc: desc.trim(),
+      cat,
+      price: Number(price),
+      originalPrice: originalPrice ? Number(originalPrice) : null,
+      images: cleanImages,
+      image: cleanImages[0] || null,
+      sizes,
+      rating: product.rating || 4.5,
+    };
+    try {
+      await window.db.collection("products").doc(product.id).set(data, { merge: true });
+      onSaved(product.id, data);
+      onClose();
+    } catch (err) {
+      if (err.code === "permission-denied") {
+        alert("SAVE BLOCKED BY FIRESTORE RULES.\n\nYour changes did NOT save and will disappear on refresh.\n\nFix: go to console.firebase.google.com → your project → Firestore Database → Rules tab → set rules to allow read, write: if true → Publish. Then try again.");
+      } else {
+        alert("Could not save (" + (err.code || "error") + "): " + err.message);
+      }
+    }
+    setSaving(false);
+  }
+
+  async function handleDelete() {
+    if (!confirm("Remove this product for everyone?")) return;
+    setSaving(true);
+    try {
+      await window.db.collection("products").doc(product.id).set({ deleted: true }, { merge: true });
+      onDeleted(product.id);
+      onClose();
+    } catch (err) {
+      alert("Could not delete: " + err.message);
+    }
+    setSaving(false);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-purple-950/40 px-4 overflow-y-auto py-8">
+      <div className="bg-white rounded-2xl p-5 w-full max-w-sm">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-serif text-lg">{isNew ? "Add new product" : "Edit product"}</h3>
+          <button onClick={onClose} className="text-xl">×</button>
+        </div>
+
+        <label className="block text-xs text-stone-500 mb-1">Photos (up to 4)</label>
+        <div className="grid grid-cols-4 gap-2 mb-4">
+          {[0, 1, 2, 3].map((slot) => (
+            <div key={slot} className="relative">
+              <label className="block w-full aspect-square rounded-lg overflow-hidden bg-stone-100 border border-dashed border-stone-300 cursor-pointer flex items-center justify-center">
+                {images[slot] ? (
+                  <img src={images[slot]} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-stone-400 text-xl">+</span>
+                )}
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => handleFile(e, slot)} />
+              </label>
+              {images[slot] && (
+                <button onClick={() => removeImage(slot)} className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-rose-500 text-white rounded-full text-xs flex items-center justify-center">×</button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <label className="block text-xs text-stone-500 mb-1">Product name (heading)</label>
+
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Floral Wrap Dress" className="border border-stone-300 rounded-lg px-3 py-2 bg-white text-sm outline-none focus:border-rose-400 w-full mb-4" />
+
+        <label className="block text-xs text-stone-500 mb-1">Description</label>
+        <input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. Soft rayon, flattering wrap tie" className="border border-stone-300 rounded-lg px-3 py-2 bg-white text-sm outline-none focus:border-rose-400 w-full mb-4" />
+
+        <label className="block text-xs text-stone-500 mb-1">Category</label>
+        <select value={cat} onChange={(e) => setCat(e.target.value)} className="border border-stone-300 rounded-lg px-3 py-2 bg-white text-sm outline-none focus:border-rose-400 w-full mb-4">
+          {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </select>
+
+        <label className="block text-xs text-stone-500 mb-1">Price (Rs)</label>
+        <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} className="border border-stone-300 rounded-lg px-3 py-2 bg-white text-sm outline-none focus:border-rose-400 w-full mb-4" />
+
+        <label className="block text-xs text-stone-500 mb-1">Original price (optional, shows a sale badge)</label>
+        <input type="number" value={originalPrice} onChange={(e) => setOriginalPrice(e.target.value)} placeholder="e.g. 6000" className="border border-stone-300 rounded-lg px-3 py-2 bg-white text-sm outline-none focus:border-rose-400 w-full mb-4" />
+
+        <label className="block text-xs text-stone-500 mb-1">Sizes (optional, comma separated)</label>
+        <input value={sizesText} onChange={(e) => setSizesText(e.target.value)} placeholder="e.g. S, M, L, XL" className="border border-stone-300 rounded-lg px-3 py-2 bg-white text-sm outline-none focus:border-rose-400 w-full mb-4" />
+
+        <button disabled={saving} onClick={handleSave} className="w-full bg-purple-950 text-stone-50 rounded-full py-2.5 text-sm hover:bg-purple-900 transition disabled:opacity-50">
+          {saving ? "Saving..." : "Save (visible to all visitors)"}
+        </button>
+        {!isNew && (
+          <button disabled={saving} onClick={handleDelete} className="w-full text-rose-600 text-sm py-2.5 mt-2 hover:bg-rose-50 rounded-full transition">
+            Remove this product
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CategoryEditPanel({ category, onClose, onSave }) {
+  const [label, setLabel] = useState(category.label || "");
+  const [emoji, setEmoji] = useState(category.emoji || "🛍️");
+  const [ramp, setRamp] = useState(category.ramp || "rose");
+  const [saving, setSaving] = useState(false);
+
+  async function handleSave() {
+    if (!label.trim()) { alert("Please give the category a name."); return; }
+    setSaving(true);
+    const id = category.id || slugify(label);
+    await onSave({ id, label: label.trim(), emoji, ramp });
+    setSaving(false);
+    onClose();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-purple-950/40 px-4">
+      <div className="bg-white rounded-2xl p-5 w-full max-w-sm">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-serif text-lg">{category.isNew ? "Add category" : "Edit category"}</h3>
+          <button onClick={onClose} className="text-xl">×</button>
+        </div>
+        <label className="block text-xs text-stone-500 mb-1">Category name</label>
+        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Footwear" className="border border-stone-300 rounded-lg px-3 py-2 bg-white text-sm outline-none focus:border-rose-400 w-full mb-4" />
+        <label className="block text-xs text-stone-500 mb-1">Emoji icon</label>
+        <input value={emoji} onChange={(e) => setEmoji(e.target.value)} placeholder="👟" className="border border-stone-300 rounded-lg px-3 py-2 bg-white text-sm outline-none focus:border-rose-400 w-full mb-4" />
+        <label className="block text-xs text-stone-500 mb-1">Color</label>
+        <div className="flex gap-2 mb-4 flex-wrap">
+          {Object.keys(RAMP).map((r) => (
+            <button key={r} onClick={() => setRamp(r)} className={"w-8 h-8 rounded-full " + RAMP[r].bg + " " + (ramp === r ? "ring-2 ring-offset-2 ring-purple-950" : "")} />
+          ))}
+        </div>
+        <button disabled={saving} onClick={handleSave} className="w-full bg-purple-950 text-stone-50 rounded-full py-2.5 text-sm hover:bg-purple-900 transition disabled:opacity-50">
+          {saving ? "Saving..." : "Save category"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function useSwipe(onLeft, onRight) {
+  const startX = React.useRef(null);
+  return {
+    onTouchStart: (e) => { startX.current = e.touches[0].clientX; },
+    onTouchEnd: (e) => {
+      if (startX.current === null) return;
+      const delta = e.changedTouches[0].clientX - startX.current;
+      if (Math.abs(delta) > 40) {
+        if (delta < 0) onLeft(); else onRight();
+      }
+      startX.current = null;
+    },
+  };
+}
+
+function Lightbox({ images, onClose }) {
+  const [idx, setIdx] = useState(0);
+  const imgs = images.length ? images : [];
+  const swipeHandlers = useSwipe(
+    () => setIdx((i) => (i + 1) % imgs.length),
+    () => setIdx((i) => (i - 1 + imgs.length) % imgs.length)
+  );
+  return (
+    <div className="fixed inset-0 z-[60] bg-black/85 flex items-center justify-center px-4" onClick={onClose}>
+      <button onClick={onClose} className="absolute top-4 right-4 text-white text-3xl">×</button>
+      {imgs.length > 1 && (
+        <button
+          onClick={(e) => { e.stopPropagation(); setIdx((i) => (i - 1 + imgs.length) % imgs.length); }}
+          className="absolute left-3 sm:left-8 text-white text-3xl bg-white/10 rounded-full w-10 h-10 flex items-center justify-center"
+        >‹</button>
+      )}
+      <img
+        src={imgs[idx]}
+        onClick={(e) => e.stopPropagation()}
+        onTouchStart={swipeHandlers.onTouchStart}
+        onTouchEnd={swipeHandlers.onTouchEnd}
+        className="max-h-[85vh] max-w-full rounded-xl object-contain touch-pan-y"
+      />
+      {imgs.length > 1 && (
+        <button
+          onClick={(e) => { e.stopPropagation(); setIdx((i) => (i + 1) % imgs.length); }}
+          className="absolute right-3 sm:right-8 text-white text-3xl bg-white/10 rounded-full w-10 h-10 flex items-center justify-center"
+        >›</button>
+      )}
+      {imgs.length > 1 && (
+        <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-1.5">
+          {imgs.map((_, i) => (
+            <span key={i} className={"w-2 h-2 rounded-full " + (i === idx ? "bg-white" : "bg-white/40")} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProductCard({ product, onAdd, onWishlist, isWished, isAdmin, onEdit, onOpen }) {
+  const cat = findCategory(product.cat);
+  const images = product.images && product.images.length ? product.images : (product.image ? [product.image] : []);
+  const onSale = product.originalPrice && product.originalPrice > product.price;
+  const discountPct = onSale ? Math.round((1 - product.price / product.originalPrice) * 100) : 0;
+  return (
+    <div>
+      <div className="relative">
+        <div onClick={() => onOpen(product)} className="cursor-pointer">
+          <IconTile emoji={cat.emoji} ramp={cat.ramp} big image={images[0]} />
+        </div>
+        {images.length > 1 && (
+          <span className="absolute bottom-2 left-2 bg-black/60 text-white text-xs px-1.5 py-0.5 rounded-full">1/{images.length}</span>
+        )}
+        {onSale && (
+          <span className="absolute top-2 left-2 bg-rose-600 text-white text-xs font-medium px-2 py-0.5 rounded-full">-{discountPct}%</span>
+        )}
+        <button onClick={(e) => { e.stopPropagation(); onWishlist(product.id); }} className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center text-sm">
+          {isWished ? "❤️" : "🤍"}
+        </button>
+        <button onClick={(e) => { e.stopPropagation(); shareProduct(product); }} className="absolute top-2 right-11 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center text-sm">
+          📤
+        </button>
+        {isAdmin && (
+          <button onClick={(e) => { e.stopPropagation(); onEdit(product); }} className="absolute bottom-2 right-2 bg-purple-950 text-white text-xs px-2.5 py-1 rounded-full">
+            Edit
+          </button>
+        )}
+      </div>
+      <p onClick={() => onOpen(product)} className="mt-2 text-sm font-medium leading-snug cursor-pointer">{product.name}</p>
+      <p className="text-xs text-stone-500 mb-1">{product.desc}</p>
+      <div className="text-xs text-amber-600 mb-2">⭐ {product.rating}</div>
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-sm font-medium">
+          {rs(product.price)}
+          {onSale && <span className="text-xs text-stone-400 line-through ml-1.5">{rs(product.originalPrice)}</span>}
+        </span>
+        <button onClick={() => onAdd(product.id)} className="text-xs border border-purple-950 rounded-full px-3 py-1.5 hover:bg-purple-950 hover:text-stone-50 transition">Add</button>
+      </div>
+      <a
+        href={whatsappLink("Hi! I'm interested in " + product.name + " (" + rs(product.price) + ") from Sastaoutfit.")}
+        target="_blank" rel="noopener noreferrer"
+        className="flex items-center justify-center gap-1.5 text-xs bg-emerald-500 text-white rounded-full py-1.5 hover:bg-emerald-600 transition"
+      >
+        💬 Order on WhatsApp
+      </a>
+    </div>
+  );
+}
+
+function ProductDetailPage({ product, allProducts, onAdd, onWishlist, isWished, onOpen, wishlist, onShareCopied }) {
+  const [idx, setIdx] = useState(0);
+  const [qty, setQty] = useState(1);
+  const [selectedSize, setSelectedSize] = useState(product.sizes && product.sizes.length ? product.sizes[0] : null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const cat = findCategory(product.cat);
+  const images = product.images && product.images.length ? product.images : (product.image ? [product.image] : []);
+
+  const recommended = allProducts
+    .filter((p) => p.id !== product.id && p.cat === product.cat)
+    .concat(allProducts.filter((p) => p.id !== product.id && p.cat !== product.cat))
+    .slice(0, 4);
+
+  function handleAdd() {
+    if (product.sizes && product.sizes.length && !selectedSize) {
+      alert("Please select a size.");
+      return;
+    }
+    onAdd(product.id, qty, selectedSize);
+  }
+
+  const waMessage = "Hi! I'm interested in " + product.name +
+    (selectedSize ? " (Size: " + selectedSize + ")" : "") +
+    " x" + qty + " (" + rs(product.price * qty) + ") from Sastaoutfit.";
+
+  const swipeHandlers = useSwipe(
+    () => setIdx((i) => (i + 1) % images.length),
+    () => setIdx((i) => (i - 1 + images.length) % images.length)
+  );
+
+  return (
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+      <div className="grid md:grid-cols-2 gap-8">
+        <div>
+          <div className="relative">
+            <div
+              onClick={() => images.length && setLightboxOpen(true)}
+              onTouchStart={images.length > 1 ? swipeHandlers.onTouchStart : undefined}
+              onTouchEnd={images.length > 1 ? swipeHandlers.onTouchEnd : undefined}
+              className={(images.length ? "cursor-zoom-in " : "") + "touch-pan-y"}
+            >
+              <IconTile emoji={cat.emoji} ramp={cat.ramp} big image={images[idx]} />
+            </div>
+            {images.length > 1 && (
+              <span className="absolute bottom-3 right-3 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">{idx + 1}/{images.length}</span>
+            )}
+            <button onClick={() => onWishlist(product.id)} className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center">
+              {isWished ? "❤️" : "🤍"}
+            </button>
+          </div>
+          {images.length > 1 && (
+            <div className="flex gap-2 mt-3">
+              {images.map((img, i) => (
+                <button key={i} onClick={() => setIdx(i)} className={"w-16 h-16 rounded-lg overflow-hidden border-2 " + (i === idx ? "border-rose-500" : "border-transparent")}>
+                  <img src={img} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+          {lightboxOpen && <Lightbox images={images} onClose={() => setLightboxOpen(false)} />}
+        </div>
+
+        <div>
+          <h1 className="font-serif text-2xl sm:text-3xl mb-2">{product.name}</h1>
+          <div className="text-sm text-amber-600 mb-3">⭐ {product.rating}</div>
+          <div className="flex items-center gap-2 mb-4">
+            <p className="text-2xl font-medium">{rs(product.price)}</p>
+            {product.originalPrice && product.originalPrice > product.price && (
+              <>
+                <span className="text-stone-400 line-through">{rs(product.originalPrice)}</span>
+                <span className="bg-rose-600 text-white text-xs font-medium px-2 py-0.5 rounded-full">-{Math.round((1 - product.price / product.originalPrice) * 100)}%</span>
+              </>
+            )}
+          </div>
+          <p className="text-stone-600 mb-6">{product.desc}</p>
+
+          {product.sizes && product.sizes.length > 0 && (
+            <div className="mb-6">
+              <p className="text-xs text-stone-500 mb-2">Size</p>
+              <div className="flex gap-2 flex-wrap">
+                {product.sizes.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setSelectedSize(s)}
+                    className={"px-4 py-2 rounded-lg border text-sm " + (selectedSize === s ? "bg-purple-950 text-white border-purple-950" : "border-stone-300")}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mb-6">
+            <p className="text-xs text-stone-500 mb-2">Quantity</p>
+            <div className="flex items-center gap-3">
+              <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="w-9 h-9 border border-stone-300 rounded-full flex items-center justify-center">−</button>
+              <span className="text-base w-6 text-center">{qty}</span>
+              <button onClick={() => setQty((q) => q + 1)} className="w-9 h-9 border border-stone-300 rounded-full flex items-center justify-center">+</button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <button onClick={handleAdd} className="bg-purple-950 text-stone-50 rounded-full py-3 text-sm hover:bg-purple-900 transition">
+              Add {qty} to bag — {rs(product.price * qty)}
+            </button>
+            <a
+              href={whatsappLink(waMessage)}
+              target="_blank" rel="noopener noreferrer"
+              className="flex items-center justify-center gap-1.5 bg-emerald-500 text-white rounded-full py-3 text-sm hover:bg-emerald-600 transition"
+            >
+              💬 Order on WhatsApp
+            </a>
+            <button
+              onClick={() => shareProduct(product, () => onShareCopied && onShareCopied())}
+              className="flex items-center justify-center gap-1.5 border border-stone-300 rounded-full py-3 text-sm hover:bg-stone-50 transition"
+            >
+              📤 Share this product
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {recommended.length > 0 && (
+        <div className="mt-14">
+          <h2 className="font-serif text-2xl mb-5">You may also like</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
+            {recommended.map((p) => (
+              <ProductCard key={p.id} product={p} onAdd={onAdd} onWishlist={onWishlist} isWished={wishlist.includes(p.id)} isAdmin={false} onEdit={() => {}} onOpen={onOpen} />
+            ))}
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function App() {
+  const saved = loadSaved();
+  const [page, setPage] = useState("home");
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [sortBy, setSortBy] = useState("default");
+  const [onlyOnSale, setOnlyOnSale] = useState(false);
+  const [query, setQuery] = useState("");
+  const [cart, setCart] = useState((saved && saved.cart) || {});
+  const [wishlist, setWishlist] = useState((saved && saved.wishlist) || []);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [accountTab, setAccountTab] = useState("profile");
+  const [checkoutStep, setCheckoutStep] = useState("form");
+  const [orderNumber, setOrderNumber] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [profile, setProfile] = useState(
+    (saved && saved.profile) || { name: "", email: "", phone: "", address: "", apartment: "", city: "", postalCode: "", billingAddress: "", billingCity: "", cardName: "", cardNumber: "", expiry: "" }
+  );
+  const [overrides, setOverrides] = useState({});
+  const [isAdmin, setIsAdmin] = useState(sessionStorage.getItem("hareem_admin") === "yes");
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [viewingProduct, setViewingProduct] = useState(null);
+  const [dbWriteBlocked, setDbWriteBlocked] = useState(false);
+  const [categoriesList, setCategoriesList] = useState(BASE_CATEGORIES);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [trackInput, setTrackInput] = useState("");
+  const [trackLoading, setTrackLoading] = useState(false);
+  const [trackError, setTrackError] = useState(null);
+  const [trackResult, setTrackResult] = useState(null);
+  const [ordersList, setOrdersList] = useState([]);
+  const [paymentMethod, setPaymentMethod] = useState("cod");
+  const [billingSame, setBillingSame] = useState(true);
+  const [discountCode, setDiscountCode] = useState("");
+  const [discountApplied, setDiscountApplied] = useState(null);
+  const [discountError, setDiscountError] = useState(null);
+  const [promoSettings, setPromoSettings] = useState(null);
+  const [promoForm, setPromoForm] = useState({ code: "", percent: "" });
+
+  useEffect(() => {
+    window.db.collection("settings").doc("promo").get().then((doc) => {
+      if (doc.exists) {
+        setPromoSettings(doc.data());
+        setPromoForm({ code: doc.data().code || "", percent: doc.data().percent || "" });
+      }
+    }).catch(() => {});
+  }, []);
+
+  async function savePromo() {
+    const data = { code: promoForm.code.trim().toUpperCase(), percent: Number(promoForm.percent) || 0 };
+    try {
+      await window.db.collection("settings").doc("promo").set(data);
+      setPromoSettings(data);
+      showToast("Discount code saved");
+    } catch (err) {
+      alert("Could not save: " + err.message);
+    }
+  }
+
+  function applyDiscount() {
+    if (!promoSettings || !promoSettings.code) { setDiscountError("No discount code is active right now."); return; }
+    if (discountCode.trim().toUpperCase() === promoSettings.code.toUpperCase()) {
+      setDiscountApplied(promoSettings);
+      setDiscountError(null);
+    } else {
+      setDiscountApplied(null);
+      setDiscountError("Invalid discount code.");
+    }
+  }
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const unsub = window.db.collection("orders").orderBy("createdAt", "desc").onSnapshot((snap) => {
+      const list = [];
+      snap.forEach((doc) => list.push(doc.data()));
+      setOrdersList(list);
+    }, (err) => console.error("Orders listen failed:", err));
+    return () => unsub && unsub();
+  }, [isAdmin]);
+
+  async function updateOrderStatus(id, status) {
+    try {
+      await window.db.collection("orders").doc(id).update({ status });
+    } catch (err) {
+      alert("Could not update order: " + err.message);
+    }
+  }
+
+  useEffect(() => {
+    const unsub = window.db.collection("categories").onSnapshot((snap) => {
+      if (snap.empty) {
+        BASE_CATEGORIES.forEach((c) => {
+          window.db.collection("categories").doc(c.id).set(c).catch(() => {});
+        });
+        return;
+      }
+      const list = [];
+      snap.forEach((doc) => list.push(doc.data()));
+      CATEGORIES = list;
+      setCategoriesList(list);
+    }, (err) => console.error("Categories listen failed:", err));
+    return () => unsub && unsub();
+  }, []);
+
+  useEffect(() => {
+    const unsub = window.db.collection("products").onSnapshot((snap) => {
+      const next = {};
+      snap.forEach((doc) => { next[doc.id] = doc.data(); });
+      setOverrides(next);
+    }, (err) => console.error("Firestore listen failed:", err));
+
+    // Health check: confirm writes are actually allowed, so we can warn before the admin loses work
+    window.db.collection("_healthcheck").doc("ping").set({ ts: Date.now() })
+      .then(() => setDbWriteBlocked(false))
+      .catch((err) => { if (err.code === "permission-denied") setDbWriteBlocked(true); });
+
+    return () => unsub && unsub();
+  }, []);
+
+  const PRODUCTS = React.useMemo(() => {
+    const baseIds = new Set(BASE_PRODUCTS.map((p) => p.id));
+    const merged = BASE_PRODUCTS
+      .map((p) => (overrides[p.id] ? { ...p, ...overrides[p.id] } : p))
+      .filter((p) => !p.deleted);
+    const extra = Object.entries(overrides)
+      .filter(([id, data]) => !baseIds.has(id) && !data.deleted)
+      .map(([id, data]) => ({ id, rating: 4.5, ...data }));
+    return [...merged, ...extra];
+  }, [overrides]);
+
+  const deepLinkHandled = React.useRef(false);
+  useEffect(() => {
+    if (deepLinkHandled.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const sharedId = params.get("product");
+    if (sharedId) {
+      const found = PRODUCTS.find((p) => p.id === sharedId);
+      if (found) {
+        setViewingProduct(found);
+        setPage("product");
+        deepLinkHandled.current = true;
+      }
+    } else {
+      deepLinkHandled.current = true;
+    }
+  }, [PRODUCTS]);
+
+  function persist(next) {
+    saveAll({ profile: next.profile || profile, cart: next.cart || cart, wishlist: next.wishlist || wishlist });
+  }
+
+  function showToast(msg) { setToast(msg); setTimeout(() => setToast(null), 2200); }
+
+  function toggleAdmin() {
+    if (isAdmin) {
+      setIsAdmin(false);
+      sessionStorage.removeItem("hareem_admin");
+      return;
+    }
+    const pin = prompt("Enter admin PIN to edit products:");
+    if (pin === ADMIN_PIN) {
+      setIsAdmin(true);
+      sessionStorage.setItem("hareem_admin", "yes");
+      showToast("Admin mode on");
+    } else if (pin !== null) {
+      alert("Incorrect PIN.");
+    }
+  }
+
+  function handleProductSaved(id, data) {
+    setOverrides((o) => ({ ...o, [id]: { ...(o[id] || {}), ...data } }));
+    showToast("Product updated for everyone");
+  }
+
+  function handleProductDeleted(id) {
+    setOverrides((o) => ({ ...o, [id]: { ...(o[id] || {}), deleted: true } }));
+    showToast("Product removed for everyone");
+  }
+
+  function addNewProduct() {
+    const id = "custom_" + Date.now();
+    setEditingProduct({ id, name: "", desc: "", cat: activeCategory !== "all" ? activeCategory : "dresses", price: "", rating: 4.5, image: null, isNew: true });
+  }
+
+  async function saveCategory(cat) {
+    try {
+      await window.db.collection("categories").doc(cat.id).set(cat, { merge: true });
+      showToast("Category saved for everyone");
+    } catch (err) {
+      alert("Could not save category: " + err.message);
+    }
+  }
+
+  async function deleteCategory(id) {
+    if (!confirm("Delete this category? Products in it will show under 'Other'.")) return;
+    try {
+      await window.db.collection("categories").doc(id).delete();
+      showToast("Category removed");
+    } catch (err) {
+      alert("Could not delete category: " + err.message);
+    }
+  }
+
+  function addNewCategory() {
+    setEditingCategory({ id: null, label: "", emoji: "🛍️", ramp: "rose", isNew: true });
+  }
+
+  async function trackOrder() {
+    const id = trackInput.trim().toUpperCase();
+    if (!id) return;
+    setTrackLoading(true);
+    setTrackError(null);
+    setTrackResult(null);
+    try {
+      const doc = await window.db.collection("orders").doc(id).get();
+      if (doc.exists) {
+        setTrackResult(doc.data());
+      } else {
+        setTrackError("No order found with that number. Please check and try again.");
+      }
+    } catch (err) {
+      setTrackError("Could not look up this order right now.");
+    }
+    setTrackLoading(false);
+  }
+
+  async function runConnectionTest() {
+    const testId = "test_" + Date.now();
+    try {
+      await window.db.collection("products").doc(testId).set({ name: "TEST", price: 1, testDoc: true, ts: Date.now() });
+      const readBack = await window.db.collection("products").doc(testId).get();
+      if (!readBack.exists) {
+        alert("❌ WRITE SUCCEEDED BUT READ-BACK FAILED.\n\nThis is unusual — check your internet connection and try again.");
+        return;
+      }
+      await window.db.collection("products").doc(testId).delete();
+      alert("✅ SUCCESS!\n\nSaving and loading data from Firestore is working correctly right now. If your earlier edits still disappear, try: hard-refresh the page (Ctrl+Shift+R), and make sure you downloaded and re-uploaded the LATEST index.html file to Netlify.");
+    } catch (err) {
+      alert("❌ TEST FAILED — this is the exact reason your changes are not saving:\n\nError code: " + (err.code || "unknown") + "\nMessage: " + err.message + "\n\nIf the code says 'permission-denied', your Firestore Rules are still blocking writes. Go to console.firebase.google.com → your project → Firestore Database → Rules tab, and make sure it says exactly:\n\nallow read, write: if true;\n\nthen press Publish and try this test again.");
+    }
+  }
+
+  function addToCart(id, qty = 1, size = null) {
+    const key = size ? id + "::" + size : id;
+    setCart((c) => { const next = { ...c, [key]: (c[key] || 0) + qty }; persist({ cart: next }); return next; });
+    showToast("Added to bag");
+  }
+  function changeQty(key, delta) {
+    setCart((c) => {
+      const next = { ...c };
+      const q = (next[key] || 0) + delta;
+      if (q <= 0) delete next[key]; else next[key] = q;
+      persist({ cart: next });
+      return next;
+    });
+  }
+  function removeFromCart(key) {
+    setCart((c) => { const next = { ...c }; delete next[key]; persist({ cart: next }); return next; });
+  }
+  function toggleWishlist(id) {
+    setWishlist((w) => { const next = w.includes(id) ? w.filter((x) => x !== id) : [...w, id]; persist({ wishlist: next }); return next; });
+  }
+  function updateProfile(field, value) {
+    setProfile((p) => { const next = { ...p, [field]: value }; persist({ profile: next }); return next; });
+  }
+
+  const cartItems = Object.entries(cart).map(([key, qty]) => {
+    const [id, size] = key.split("::");
+    return { key, size: size || null, product: PRODUCTS.find((p) => p.id === id), qty };
+  }).filter((i) => i.product);
+  const cartCount = cartItems.reduce((s, i) => s + i.qty, 0);
+  const subtotal = cartItems.reduce((s, i) => s + i.qty * i.product.price, 0);
+  const shipping = subtotal > 5000 || subtotal === 0 ? 0 : 250;
+  const discountAmount = discountApplied ? Math.round((subtotal * discountApplied.percent) / 100) : 0;
+  const total = Math.max(0, subtotal + shipping - discountAmount);
+
+  const filteredProducts = PRODUCTS.filter((p) => {
+    const matchCat = activeCategory === "all" || p.cat === activeCategory;
+    const matchQuery = p.name.toLowerCase().includes(query.toLowerCase());
+    const matchSale = !onlyOnSale || (p.originalPrice && p.originalPrice > p.price);
+    return matchCat && matchQuery && matchSale;
+  }).sort((a, b) => {
+    if (sortBy === "price-low") return a.price - b.price;
+    if (sortBy === "price-high") return b.price - a.price;
+    if (sortBy === "rating") return (b.rating || 0) - (a.rating || 0);
+    return 0;
+  });
+
+  function goShop(cat) { setActiveCategory(cat || "all"); setPage("shop"); setMenuOpen(false); window.scrollTo(0, 0); }
+  function openProduct(product) { setViewingProduct(product); setPage("product"); window.scrollTo(0, 0); }
+  function startCheckout() { if (cartCount === 0) return; setCheckoutStep("form"); setPage("checkout"); setCartOpen(false); }
+  async function placeOrder() {
+    const num = "AN" + Math.floor(100000 + Math.random() * 900000);
+    const orderData = {
+      id: num,
+      items: cartItems.map((i) => ({ id: i.product.id, name: i.product.name, size: i.size || null, qty: i.qty, price: i.product.price })),
+      subtotal, shipping, discount: discountAmount, total,
+      paymentMethod: paymentMethod === "online" ? "Online Payment" : "Cash on Delivery",
+      name: profile.name || "", phone: profile.phone || "",
+      address: profile.address || "", apartment: profile.apartment || "", city: profile.city || "", postalCode: profile.postalCode || "",
+      billingAddress: billingSame ? (profile.address || "") : (profile.billingAddress || ""),
+      billingCity: billingSame ? (profile.city || "") : (profile.billingCity || ""),
+      status: "Placed",
+      createdAt: Date.now(),
+    };
+    try {
+      await window.db.collection("orders").doc(num).set(orderData);
+    } catch (err) {
+      console.error("Could not save order:", err);
+    }
+    setOrderNumber(num);
+    setCart({});
+    persist({ cart: {} });
+    setCheckoutStep("done");
+  }
+
+  return (
+    <div className="min-h-screen bg-stone-50 text-purple-950">
+      {toast && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-purple-950 text-stone-50 text-sm px-4 py-2 rounded-full shadow-lg">
+          ✓ {toast}
+        </div>
+      )}
+
+      {editingProduct && (
+        <EditPanel product={editingProduct} isNew={!!editingProduct.isNew} onClose={() => setEditingProduct(null)} onSaved={handleProductSaved} onDeleted={handleProductDeleted} />
+      )}
+
+      {editingCategory && (
+        <CategoryEditPanel category={editingCategory} onClose={() => setEditingCategory(null)} onSave={saveCategory} />
+      )}
+
+      <a
+        href={whatsappLink("Hi! I'd like to ask about Sastaoutfit.")}
+        target="_blank" rel="noopener noreferrer"
+        className="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-600 transition shadow-lg flex items-center justify-center text-2xl"
+        title="Chat on WhatsApp"
+      >
+        💬
+      </a>
+
+      <header className="sticky top-0 z-40 bg-stone-50/95 backdrop-blur border-b border-rose-100">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button className="lg:hidden p-2 -ml-2 text-xl" onClick={() => setMenuOpen((m) => !m)}>☰</button>
+            <button className="flex items-center gap-2" onClick={() => setPage("home")}>
+              <Logo size={40} />
+              <span className="font-serif text-2xl tracking-wide">Sastaoutfit</span>
+            </button>
+          </div>
+          <nav className="hidden lg:flex items-center gap-6 text-sm flex-wrap">
+            <button onClick={() => setPage("home")} className={"hover:text-rose-500 transition " + (page === "home" ? "text-rose-500" : "")}>Home</button>
+            {categoriesList.map((c) => (
+              <button key={c.id} onClick={() => goShop(c.id)} className="hover:text-rose-500 transition whitespace-nowrap">{c.label}</button>
+            ))}
+            <button onClick={() => setPage("track")} className="hover:text-rose-500 transition whitespace-nowrap">Track order</button>
+          </nav>
+          <div className="flex items-center gap-1 sm:gap-2">
+            <div className="hidden sm:flex items-center bg-white border border-stone-200 rounded-full px-3 py-1.5 gap-2 w-44">
+              <span className="text-stone-400 text-sm">🔍</span>
+              <input value={query} onChange={(e) => { setQuery(e.target.value); if (page !== "shop") setPage("shop"); }} placeholder="Search" className="bg-transparent outline-none text-sm w-full" />
+            </div>
+            <button onClick={toggleAdmin} className={"p-2 rounded-full text-lg " + (isAdmin ? "bg-rose-100" : "hover:bg-rose-50")} title="Admin edit mode">🔑</button>
+            <button onClick={() => setPage("account")} className="p-2 hover:bg-rose-50 rounded-full text-lg">👤</button>
+            <button onClick={() => setCartOpen(true)} className="relative p-2 hover:bg-rose-50 rounded-full text-lg">
+              🛍️
+              {cartCount > 0 && <span className="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">{cartCount}</span>}
+            </button>
+          </div>
+        </div>
+        {dbWriteBlocked && (
+          <div className="bg-red-50 text-red-700 text-xs text-center py-1.5 px-2">
+            ⚠️ Product changes are NOT being saved right now (Firestore rules are blocking writes). Fix: console.firebase.google.com → Firestore Database → Rules → allow read, write: if true → Publish.
+          </div>
+        )}
+        {isAdmin && (
+          <div className="bg-rose-50 text-rose-700 text-xs text-center py-1.5 flex items-center justify-center gap-3 flex-wrap px-2">
+            <span>Admin mode is on — click "Edit" on any product to change its name, photo, description or price.</span>
+            <button onClick={addNewProduct} className="bg-rose-600 text-white rounded-full px-3 py-1 whitespace-nowrap">+ Add new product</button>
+            <button onClick={() => setPage("admin-orders")} className="bg-purple-950 text-white rounded-full px-3 py-1 whitespace-nowrap">📦 Manage orders</button>
+            <button onClick={runConnectionTest} className="bg-stone-700 text-white rounded-full px-3 py-1 whitespace-nowrap">🔧 Test Save Now</button>
+          </div>
+        )}
+        {menuOpen && (
+          <div className="lg:hidden border-t border-rose-100 px-4 py-3 flex flex-col gap-1 bg-stone-50">
+            <button onClick={() => { setPage("home"); setMenuOpen(false); }} className="text-left py-2">Home</button>
+            {categoriesList.map((c) => (
+              <button key={c.id} onClick={() => goShop(c.id)} className="text-left py-2">{c.emoji} {c.label}</button>
+            ))}
+            <button onClick={() => { setPage("track"); setMenuOpen(false); }} className="text-left py-2">📦 Track order</button>
+          </div>
+        )}
+      </header>
+
+      {page === "home" && (
+        <main>
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 grid lg:grid-cols-2 gap-10 items-center">
+            <div>
+              <p className="text-xs tracking-widest uppercase text-rose-500 mb-3">New season edit</p>
+              <h1 className="font-serif text-4xl sm:text-5xl leading-tight mb-5">Everyday elegance,<br />styled for you and yours.</h1>
+              <p className="text-stone-600 mb-7 max-w-md">Dresses, makeup and accessories for women, and a playful little edit for girls and kids too. Simple checkout, honest pricing.</p>
+              <div className="flex flex-wrap gap-3">
+                <button onClick={() => goShop("dresses")} className="bg-purple-950 text-stone-50 px-6 py-3 rounded-full text-sm hover:bg-purple-900 transition">Shop women →</button>
+                <button onClick={() => goShop("kids")} className="border border-purple-950 px-6 py-3 rounded-full text-sm hover:bg-purple-50 transition">Shop kids →</button>
+              </div>
+            </div>
+            <div className="relative flex justify-center">
+              <div className="relative w-full max-w-sm h-80 border-4 border-amber-400 bg-gradient-to-br from-rose-100 via-purple-100 to-amber-50 shadow-sm" style={{ borderRadius: "200px 200px 8px 8px" }}>
+                <p className="absolute top-6 left-0 right-0 text-center text-xs tracking-widest uppercase text-purple-700">Reflect your style</p>
+                <div className="absolute inset-0 flex items-center justify-center gap-4">
+                  {categoriesList.map((c) => (
+                    <div key={c.id} className={"w-14 h-14 rounded-full flex items-center justify-center shadow-sm text-2xl " + RAMP[c.ramp].bg}>{c.emoji}</div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-14">
+            <h2 className="font-serif text-2xl mb-5">Shop by category</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {categoriesList.map((c) => (
+                <button key={c.id} onClick={() => goShop(c.id)} className="text-left group">
+                  <IconTile emoji={c.emoji} ramp={c.ramp} />
+                  <p className="mt-2 text-sm font-medium group-hover:text-rose-500 transition">{c.label}</p>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="font-serif text-2xl">Loved this week</h2>
+              <button onClick={() => goShop("all")} className="text-sm text-rose-500">View all →</button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
+              {PRODUCTS.slice(0, 4).map((p) => (
+                <ProductCard key={p.id} product={p} onAdd={addToCart} onWishlist={toggleWishlist} isWished={wishlist.includes(p.id)} isAdmin={isAdmin} onEdit={setEditingProduct} onOpen={openProduct} />
+              ))}
+            </div>
+          </section>
+
+          <footer className="border-t border-rose-100 bg-white">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid sm:grid-cols-3 gap-8 text-sm">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Logo size={32} />
+                  <p className="font-serif text-xl">Sastaoutfit</p>
+                </div>
+                <p className="text-stone-500">Women's, girl's and kids' fashion, makeup and accessories.</p>
+              </div>
+              <div>
+                <p className="font-medium mb-2">Get in touch</p>
+                <a href="mailto:adnanyousafzay4667@gmail.com" className="block text-stone-600 hover:text-rose-500 mb-1 underline">✉️ adnanyousafzay4667@gmail.com</a>
+                <a href="tel:+923055774361" className="block text-stone-600 hover:text-rose-500 underline">📞 +92 305 5774361</a>
+              </div>
+              <div>
+                <p className="font-medium mb-2">Payment methods</p>
+                <p className="text-stone-600 mb-3">Cash on delivery, card, Easypaisa, JazzCash</p>
+                <button onClick={() => setPage("track")} className="text-rose-500 underline text-sm">📦 Track your order</button>
+                <p className="text-stone-300 text-xs mt-3">Build v11</p>
+              </div>
+            </div>
+          </footer>
+        </main>
+      )}
+
+      {page === "product" && viewingProduct && (
+        <ProductDetailPage
+          product={PRODUCTS.find((p) => p.id === viewingProduct.id) || viewingProduct}
+          allProducts={PRODUCTS}
+          onAdd={addToCart}
+          onWishlist={toggleWishlist}
+          isWished={wishlist.includes(viewingProduct.id)}
+          onOpen={openProduct}
+          wishlist={wishlist}
+          onShareCopied={() => showToast("Link copied! Paste it anywhere to share.")}
+        />
+      )}
+
+      {page === "shop" && (
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+          <div className="sm:hidden flex items-center bg-white border border-stone-200 rounded-full px-3 py-2 gap-2 mb-5">
+            <span className="text-stone-400 text-sm">🔍</span>
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" className="bg-transparent outline-none text-sm w-full" />
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-2 mb-3">
+            <button onClick={() => setActiveCategory("all")} className={"px-4 py-2 rounded-full text-sm whitespace-nowrap border " + (activeCategory === "all" ? "bg-purple-950 text-stone-50 border-purple-950" : "border-stone-200")}>All</button>
+            {categoriesList.map((c) => (
+              <button key={c.id} onClick={() => setActiveCategory(c.id)} className={"px-4 py-2 rounded-full text-sm whitespace-nowrap border " + (activeCategory === c.id ? "bg-purple-950 text-stone-50 border-purple-950" : "border-stone-200")}>{c.emoji} {c.label}</button>
+            ))}
+          </div>
+          {isAdmin && (
+            <div className="bg-rose-50 rounded-xl p-3 mb-6 flex flex-wrap items-center gap-2">
+              <span className="text-xs text-rose-700 mr-1">Manage categories:</span>
+              {categoriesList.map((c) => (
+                <span key={c.id} className="flex items-center gap-1 bg-white border border-rose-200 rounded-full pl-2 pr-1 py-1 text-xs">
+                  {c.emoji} {c.label}
+                  <button onClick={() => setEditingCategory(c)} className="text-purple-700 px-1">✎</button>
+                  <button onClick={() => deleteCategory(c.id)} className="text-rose-500 px-1">×</button>
+                </span>
+              ))}
+              <button onClick={addNewCategory} className="bg-rose-600 text-white rounded-full px-3 py-1 text-xs whitespace-nowrap">+ Add category</button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-3 mb-6 flex-wrap">
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="default">Sort: Featured</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+              <option value="rating">Highest Rated</option>
+            </select>
+            <label className="flex items-center gap-1.5 text-sm text-stone-600">
+              <input type="checkbox" checked={onlyOnSale} onChange={(e) => setOnlyOnSale(e.target.checked)} />
+              On sale only
+            </label>
+          </div>
+
+          {filteredProducts.length === 0 ? (
+            <p className="text-stone-500 py-16 text-center">No products match your search.</p>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+              {filteredProducts.map((p) => (
+                <ProductCard key={p.id} product={p} onAdd={addToCart} onWishlist={toggleWishlist} isWished={wishlist.includes(p.id)} isAdmin={isAdmin} onEdit={setEditingProduct} onOpen={openProduct} />
+              ))}
+            </div>
+          )}
+        </main>
+      )}
+
+      {page === "account" && (
+        <main className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
+          <h1 className="font-serif text-3xl mb-6">Your account</h1>
+          <div className="flex gap-2 mb-8 border-b border-stone-200 flex-wrap">
+            {[{ id: "profile", label: "Profile" }, { id: "address", label: "Address" }, { id: "payment", label: "Payment" }, ...(isAdmin ? [{ id: "admin", label: "🔑 Admin" }] : [])].map((t) => (
+              <button key={t.id} onClick={() => setAccountTab(t.id)} className={"px-4 py-3 text-sm border-b-2 -mb-px transition " + (accountTab === t.id ? "border-rose-500 text-rose-600" : "border-transparent text-stone-500")}>{t.label}</button>
+            ))}
+          </div>
+          <div className="bg-white border border-stone-200 rounded-2xl p-6 max-w-lg">
+            <div className="bg-amber-50 text-amber-800 text-xs rounded-xl px-3 py-2 mb-6">
+              🛡️ Details you save here are stored in this browser only (localStorage), on this device. No real payments are processed anywhere.
+            </div>
+            {accountTab === "profile" && (
+              <div className="flex flex-col gap-4">
+                <Field label="Full name" value={profile.name} onChange={(v) => updateProfile("name", v)} placeholder="Ayesha Khan" />
+                <Field label="Email" type="email" value={profile.email} onChange={(v) => updateProfile("email", v)} placeholder="ayesha@example.com" />
+                <Field label="Phone number" type="tel" value={profile.phone} onChange={(v) => updateProfile("phone", v)} placeholder="03xx xxxxxxx" />
+                <button onClick={() => showToast("Profile saved")} className="bg-purple-950 text-stone-50 rounded-full py-2.5 text-sm mt-2 hover:bg-purple-900 transition">Save changes</button>
+              </div>
+            )}
+            {accountTab === "address" && (
+              <div className="flex flex-col gap-4">
+                <Field label="Street address" value={profile.address} onChange={(v) => updateProfile("address", v)} placeholder="House 12, Street 4, F-8" />
+                <Field label="City" value={profile.city} onChange={(v) => updateProfile("city", v)} placeholder="Islamabad" />
+                <button onClick={() => showToast("Address saved")} className="bg-purple-950 text-stone-50 rounded-full py-2.5 text-sm mt-2 hover:bg-purple-900 transition">Save changes</button>
+              </div>
+            )}
+            {accountTab === "payment" && (
+              <div className="flex flex-col gap-4">
+                <Field label="Name on card" value={profile.cardName} onChange={(v) => updateProfile("cardName", v)} placeholder="Ayesha Khan" />
+                <Field label="Card number" value={profile.cardNumber} onChange={(v) => updateProfile("cardNumber", v.replace(/[^0-9]/g, "").slice(0, 16))} placeholder="4111 1111 1111 1111" />
+                <Field label="Expiry (MM/YY)" value={profile.expiry} onChange={(v) => updateProfile("expiry", v)} placeholder="08/28" />
+                <button onClick={() => showToast("Payment method saved")} className="bg-purple-950 text-stone-50 rounded-full py-2.5 text-sm mt-2 hover:bg-purple-900 transition">Save changes</button>
+              </div>
+            )}
+            {accountTab === "admin" && isAdmin && (
+              <div className="flex flex-col gap-3">
+                <button onClick={addNewProduct} className="bg-rose-600 text-white rounded-full py-2.5 text-sm hover:bg-rose-700 transition">+ Add new product</button>
+                <button onClick={() => goShop("all")} className="border border-rose-300 text-rose-600 rounded-full py-2.5 text-sm hover:bg-rose-50 transition">🏷️ Manage categories (in Shop page)</button>
+                <button onClick={() => setPage("admin-orders")} className="bg-purple-950 text-white rounded-full py-2.5 text-sm hover:bg-purple-900 transition">📦 Manage orders</button>
+
+                <div className="border border-stone-200 rounded-xl p-3 mt-2">
+                  <p className="text-xs text-stone-500 mb-2">Discount code (shown at checkout)</p>
+                  <div className="flex gap-2 mb-2">
+                    <input value={promoForm.code} onChange={(e) => setPromoForm((p) => ({ ...p, code: e.target.value }))} placeholder="e.g. SASTA10" className="flex-1 border border-stone-300 rounded-lg px-3 py-2 text-sm" />
+                    <input type="number" value={promoForm.percent} onChange={(e) => setPromoForm((p) => ({ ...p, percent: e.target.value }))} placeholder="% off" className="w-20 border border-stone-300 rounded-lg px-3 py-2 text-sm" />
+                  </div>
+                  <button onClick={savePromo} className="w-full bg-stone-700 text-white rounded-full py-2 text-sm hover:bg-stone-800 transition">Save discount code</button>
+                  {promoSettings && promoSettings.code && <p className="text-xs text-emerald-600 mt-2">Active: {promoSettings.code} ({promoSettings.percent}% off)</p>}
+                </div>
+
+                <button onClick={runConnectionTest} className="border border-stone-300 rounded-full py-2.5 text-sm hover:bg-stone-50 transition">🔧 Test Save Now</button>
+                <button onClick={toggleAdmin} className="text-stone-500 text-sm py-2 hover:underline">Log out of admin mode</button>
+              </div>
+            )}
+          </div>
+        </main>
+      )}
+
+      {page === "checkout" && (
+        <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+          {checkoutStep !== "done" ? (
+            <div className="grid lg:grid-cols-2 gap-10">
+              <div>
+                <h2 className="font-medium text-sm text-stone-500 mb-2">Contact</h2>
+                <div className="flex flex-col gap-3 mb-6">
+                  <Field label="Email" type="email" value={profile.email} onChange={(v) => updateProfile("email", v)} placeholder="you@example.com" />
+                  <Field label="Phone number" value={profile.phone} onChange={(v) => updateProfile("phone", v)} placeholder="03xx xxxxxxx" />
+                </div>
+
+                <h2 className="font-medium text-sm text-stone-500 mb-2">Delivery</h2>
+                <div className="flex flex-col gap-3 mb-6">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs text-stone-500">Country/Region</span>
+                    <input value="Pakistan" disabled className="border border-stone-300 rounded-lg px-3 py-2 bg-stone-100 text-sm text-stone-500" />
+                  </label>
+                  <Field label="Full name" value={profile.name} onChange={(v) => updateProfile("name", v)} placeholder="Ayesha Khan" />
+                  <Field label="Address" value={profile.address} onChange={(v) => updateProfile("address", v)} placeholder="House 12, Street 4, F-8" />
+                  <Field label="Apartment, suite, etc. (optional)" value={profile.apartment} onChange={(v) => updateProfile("apartment", v)} placeholder="" />
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="City" value={profile.city} onChange={(v) => updateProfile("city", v)} placeholder="Islamabad" />
+                    <Field label="Postal code (optional)" value={profile.postalCode} onChange={(v) => updateProfile("postalCode", v)} placeholder="" />
+                  </div>
+                </div>
+
+                <h2 className="font-medium text-sm text-stone-500 mb-2">Shipping method</h2>
+                <div className="border-2 border-purple-950 rounded-lg px-4 py-3 flex items-center justify-between mb-6 bg-purple-50">
+                  <span className="text-sm font-medium">Standard Delivery</span>
+                  <span className="text-sm font-medium">{shipping === 0 ? "Free" : rs(shipping)}</span>
+                </div>
+
+                <h2 className="font-medium text-sm text-stone-500 mb-2">Payment</h2>
+                <p className="text-xs text-stone-500 mb-3">All transactions are secure.</p>
+                <div className="flex flex-col gap-2 mb-6">
+                  <label className={"border rounded-lg px-4 py-3 flex items-center gap-3 cursor-pointer " + (paymentMethod === "cod" ? "border-2 border-purple-950 bg-purple-50" : "border-stone-300")}>
+                    <input type="radio" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} />
+                    <span className="text-sm font-medium">Cash on Delivery (COD)</span>
+                  </label>
+                  {paymentMethod === "cod" && (
+                    <p className="text-xs text-stone-500 px-4">Pay with cash upon delivery. No advance payment required. Available nationwide across Pakistan.</p>
+                  )}
+                  <label className={"border rounded-lg px-4 py-3 flex items-center gap-3 cursor-pointer " + (paymentMethod === "online" ? "border-2 border-purple-950 bg-purple-50" : "border-stone-300")}>
+                    <input type="radio" checked={paymentMethod === "online"} onChange={() => setPaymentMethod("online")} />
+                    <span className="text-sm font-medium">Online Payment (Card / Easypaisa / JazzCash)</span>
+                  </label>
+                  {paymentMethod === "online" && (
+                    <div className="px-4 py-3 flex flex-col gap-3">
+                      <div className="bg-amber-50 text-amber-800 text-xs rounded-lg px-3 py-2">🛡️ Demo checkout — no real payment is processed here yet.</div>
+                      <Field label="Name on card" value={profile.cardName} onChange={(v) => updateProfile("cardName", v)} placeholder="Ayesha Khan" />
+                      <Field label="Card / account number" value={profile.cardNumber} onChange={(v) => updateProfile("cardNumber", v.replace(/[^0-9]/g, "").slice(0, 16))} placeholder="4111 1111 1111 1111" />
+                      <Field label="Expiry (MM/YY)" value={profile.expiry} onChange={(v) => updateProfile("expiry", v)} placeholder="08/28" />
+                    </div>
+                  )}
+                </div>
+
+                <h2 className="font-medium text-sm text-stone-500 mb-2">Billing address</h2>
+                <div className="flex flex-col gap-2 mb-6">
+                  <label className={"border rounded-lg px-4 py-3 flex items-center gap-3 cursor-pointer " + (billingSame ? "border-2 border-purple-950 bg-purple-50" : "border-stone-300")}>
+                    <input type="radio" checked={billingSame} onChange={() => setBillingSame(true)} />
+                    <span className="text-sm">Same as shipping address</span>
+                  </label>
+                  <label className={"border rounded-lg px-4 py-3 flex items-center gap-3 cursor-pointer " + (!billingSame ? "border-2 border-purple-950 bg-purple-50" : "border-stone-300")}>
+                    <input type="radio" checked={!billingSame} onChange={() => setBillingSame(false)} />
+                    <span className="text-sm">Use a different billing address</span>
+                  </label>
+                  {!billingSame && (
+                    <div className="flex flex-col gap-3 px-1 pt-2">
+                      <Field label="Billing address" value={profile.billingAddress} onChange={(v) => updateProfile("billingAddress", v)} placeholder="Street address" />
+                      <Field label="Billing city" value={profile.billingCity} onChange={(v) => updateProfile("billingCity", v)} placeholder="City" />
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  disabled={cartItems.length === 0 || !profile.name || !profile.address || !profile.city || !profile.phone || (paymentMethod === "online" && (!profile.cardNumber || !profile.expiry))}
+                  onClick={placeOrder}
+                  className="w-full bg-purple-950 text-stone-50 rounded-full py-3.5 text-sm font-medium disabled:opacity-40 hover:bg-purple-900 transition"
+                >
+                  Complete order
+                </button>
+              </div>
+
+              <div className="lg:pl-6">
+                <h2 className="font-medium text-sm text-stone-500 mb-3">Order summary</h2>
+                {cartItems.length === 0 ? <p className="text-stone-500 text-sm">Your bag is empty.</p> : (
+                  <div className="flex flex-col gap-3 mb-5">
+                    {cartItems.map((i) => {
+                      const cat = findCategory(i.product.cat);
+                      const thumb = (i.product.images && i.product.images[0]) || i.product.image;
+                      return (
+                        <div key={i.key} className="flex items-center gap-3 bg-white border border-stone-200 rounded-xl p-2">
+                          <div className="w-12 h-12 shrink-0 relative">
+                            <IconTile emoji={cat.emoji} ramp={cat.ramp} image={thumb} />
+                            <span className="absolute -top-2 -right-2 bg-stone-700 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">{i.qty}</span>
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-medium leading-snug">{i.product.name}</p>
+                            {i.size && <p className="text-xs text-stone-500">Size: {i.size}</p>}
+                          </div>
+                          <p className="text-sm font-medium">{rs(i.qty * i.product.price)}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="flex gap-2 mb-4">
+                  <input
+                    value={discountCode}
+                    onChange={(e) => setDiscountCode(e.target.value)}
+                    placeholder="Discount code"
+                    className="flex-1 border border-stone-300 rounded-lg px-3 py-2 bg-white text-sm outline-none focus:border-rose-400"
+                  />
+                  <button onClick={applyDiscount} className="border border-stone-300 rounded-lg px-4 py-2 text-sm hover:bg-stone-50">Apply</button>
+                </div>
+                {discountError && <p className="text-rose-500 text-xs mb-3">{discountError}</p>}
+                {discountApplied && <p className="text-emerald-600 text-xs mb-3">✓ "{discountApplied.code}" applied — {discountApplied.percent}% off</p>}
+
+                <OrderTotals subtotal={subtotal} shipping={shipping} total={total} discount={discountAmount} />
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-10">
+              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-5 text-2xl">✓</div>
+              <h1 className="font-serif text-2xl mb-2">Order placed</h1>
+              <p className="text-stone-500 mb-1">Order number</p>
+              <p className="font-medium text-lg mb-6">{orderNumber}</p>
+              <p className="text-stone-500 mb-8 max-w-sm mx-auto">Save this order number to track your order status any time.</p>
+              <div className="flex gap-3 justify-center flex-wrap">
+                <button onClick={() => { setTrackInput(orderNumber); setPage("track"); }} className="border border-purple-950 rounded-full px-6 py-3 text-sm hover:bg-purple-50 transition">Track this order</button>
+                <button onClick={() => setPage("home")} className="bg-purple-950 text-stone-50 rounded-full px-6 py-3 text-sm hover:bg-purple-900 transition">Back to home</button>
+              </div>
+            </div>
+          )}
+        </main>
+      )}
+
+      {page === "track" && (
+        <main className="max-w-lg mx-auto px-4 sm:px-6 py-10">
+          <h1 className="font-serif text-2xl mb-5">Track your order</h1>
+          <div className="flex gap-2 mb-6">
+            <input
+              value={trackInput}
+              onChange={(e) => setTrackInput(e.target.value)}
+              placeholder="e.g. AN123456"
+              className="flex-1 border border-stone-300 rounded-lg px-3 py-2 bg-white text-sm outline-none focus:border-rose-400"
+            />
+            <button onClick={trackOrder} className="bg-purple-950 text-stone-50 rounded-full px-5 py-2 text-sm hover:bg-purple-900 transition">Track</button>
+          </div>
+
+          {trackLoading && <p className="text-stone-500 text-sm">Searching...</p>}
+          {trackError && <p className="text-rose-500 text-sm">{trackError}</p>}
+
+          {trackResult && (
+            <div className="border border-stone-200 rounded-2xl p-5">
+              <p className="text-xs text-stone-500 mb-1">Order</p>
+              <p className="font-medium mb-4">{trackResult.id}</p>
+
+              <div className="flex items-center justify-between mb-6">
+                {["Placed", "Packed", "Shipped", "Delivered"].map((s, i, arr) => {
+                  const currentIdx = arr.indexOf(trackResult.status);
+                  const done = i <= currentIdx;
+                  return (
+                    <React.Fragment key={s}>
+                      <div className="flex flex-col items-center gap-1">
+                        <div className={"w-7 h-7 rounded-full flex items-center justify-center text-xs " + (done ? "bg-emerald-500 text-white" : "bg-stone-200 text-stone-400")}>
+                          {done ? "✓" : i + 1}
+                        </div>
+                        <span className={"text-xs " + (done ? "text-emerald-600" : "text-stone-400")}>{s}</span>
+                      </div>
+                      {i < arr.length - 1 && <div className={"flex-1 h-0.5 " + (i < currentIdx ? "bg-emerald-500" : "bg-stone-200")} />}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-col gap-2 mb-4">
+                {trackResult.items.map((it, idx) => (
+                  <div key={idx} className="flex justify-between text-sm">
+                    <span>{it.name} x{it.qty}</span>
+                    <span>{rs(it.qty * it.price)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="h-px bg-stone-200 my-2" />
+              <div className="flex justify-between font-medium text-sm mb-1">
+                <span>Total</span><span>{rs(trackResult.total)}</span>
+              </div>
+              <p className="text-xs text-stone-500 mt-4">Shipping to: {trackResult.address}, {trackResult.city}</p>
+            </div>
+          )}
+        </main>
+      )}
+
+      {page === "admin-orders" && isAdmin && (
+        <main className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
+          <h1 className="font-serif text-2xl mb-6">All orders</h1>
+          {ordersList.length === 0 ? (
+            <p className="text-stone-500">No orders yet.</p>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {ordersList.map((o) => (
+                <div key={o.id} className="border border-stone-200 rounded-2xl p-4">
+                  <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
+                    <p className="font-medium">{o.id}</p>
+                    <select
+                      value={o.status}
+                      onChange={(e) => updateOrderStatus(o.id, e.target.value)}
+                      className="border border-stone-300 rounded-lg px-2 py-1 text-sm"
+                    >
+                      {["Placed", "Packed", "Shipped", "Delivered"].map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+                  <p className="text-sm text-stone-600">{o.name} — {o.phone} {o.paymentMethod ? "· " + o.paymentMethod : ""}</p>
+                  <p className="text-xs text-stone-500 mb-2">{o.address}, {o.city}</p>
+                  <div className="text-xs text-stone-500 mb-1">
+                    {o.items.map((it, idx) => <span key={idx}>{it.name}{it.size ? " (" + it.size + ")" : ""} x{it.qty}{idx < o.items.length - 1 ? ", " : ""}</span>)}
+                  </div>
+                  <p className="text-sm font-medium">{rs(o.total)}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </main>
+      )}
+
+      {cartOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="absolute inset-0 bg-purple-950/30" onClick={() => setCartOpen(false)} />
+          <div className="relative bg-stone-50 w-full sm:w-96 h-full flex flex-col shadow-xl">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200">
+              <h2 className="font-serif text-xl">Your bag</h2>
+              <button onClick={() => setCartOpen(false)} className="text-xl">×</button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              {cartItems.length === 0 ? <p className="text-stone-500 text-sm mt-10 text-center">Your bag is empty.</p> : (
+                <div className="flex flex-col gap-4">
+                  {cartItems.map((i) => {
+                    const cat = findCategory(i.product.cat);
+                    return (
+                      <div key={i.key} className="flex gap-3">
+                        <div className="w-16 h-16 shrink-0"><IconTile emoji={cat.emoji} ramp={cat.ramp} image={(i.product.images && i.product.images[0]) || i.product.image} /></div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">{i.product.name}</p>
+                          {i.size && <p className="text-xs text-stone-500">Size: {i.size}</p>}
+                          <p className="text-xs text-stone-500 mb-2">{rs(i.product.price)}</p>
+                          <div className="flex items-center gap-2">
+                            <button onClick={() => changeQty(i.key, -1)} className="w-6 h-6 border border-stone-300 rounded-full flex items-center justify-center text-xs">−</button>
+                            <span className="text-sm w-4 text-center">{i.qty}</span>
+                            <button onClick={() => changeQty(i.key, 1)} className="w-6 h-6 border border-stone-300 rounded-full flex items-center justify-center text-xs">+</button>
+                            <button onClick={() => removeFromCart(i.key)} className="ml-auto text-stone-400 hover:text-rose-500 text-xs">🗑</button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            {cartItems.length > 0 && (
+              <div className="border-t border-stone-200 px-5 py-4">
+                <OrderTotals subtotal={subtotal} shipping={shipping} total={total} compact />
+                <button onClick={startCheckout} className="w-full bg-purple-950 text-stone-50 rounded-full py-3 text-sm mt-4 hover:bg-purple-900 transition">Checkout</button>
+                <a
+                  href={whatsappLink(
+                    "Hi! I'd like to order:\n" +
+                    cartItems.map((i) => "- " + i.product.name + (i.size ? " (" + i.size + ")" : "") + " x" + i.qty + " (" + rs(i.product.price * i.qty) + ")").join("\n") +
+                    "\nTotal: " + rs(total)
+                  )}
+                  target="_blank" rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 w-full bg-emerald-500 text-white rounded-full py-3 text-sm mt-2 hover:bg-emerald-600 transition"
+                >
+                  💬 Order this on WhatsApp
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
